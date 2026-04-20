@@ -1,0 +1,5 @@
+Loaded C:/Users/Admin/.gemini/antigravity/brain/34f71c7f-2688-4d90-9119-92ac66ece022/media__1775384367096.png, shape: (466, 747, 3)
+Min V: 0
+V < 140 pixels mean: [ 22.22205343 181.46921118  86.27814376]
+Blue Dark pixels mean: [104.78181671 186.12856218  88.86180376]
+Max H: 129 Max S: 243 Max V: 139
