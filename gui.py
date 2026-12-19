@@ -51,6 +51,7 @@ class GRIZZLYX_GUI(ctk.CTk):
 
         # State
         self.bot_running = False
+        self.bot_thread = None
         self.stop_event = Event()
         self.gui_visible = True
         self.overlay_process = None
@@ -213,9 +214,41 @@ class GRIZZLYX_GUI(ctk.CTk):
         row2 = ctk.CTkFrame(frame, fg_color="#16213e", corner_radius=8)
         row2.pack(fill="x", padx=10, pady=5)
 
-        self.auto_reel_switch = ctk.CTkSwitch(row2, text="AUTO REEL (MINIGAME)", font=ctk.CTkFont(size=9, weight="bold"), text_color="#a0a0b0", command=self.toggle_auto_reel, progress_color="#27ae60")
+        self.auto_reel_switch = ctk.CTkSwitch(row2, text="AUTO REEL", font=ctk.CTkFont(size=9, weight="bold"), text_color="#a0a0b0", command=self.toggle_auto_reel, progress_color="#27ae60")
         self.auto_reel_switch.pack(side="left", padx=12, pady=10)
-        self.auto_reel_switch.select() # Default ON
+        if config.AUTO_REEL:
+            self.auto_reel_switch.select()
+
+        self.auto_cast_lure_switch = ctk.CTkSwitch(
+            row2, text="AUTO FISH POINT", font=ctk.CTkFont(size=9, weight="bold"),
+            text_color="#a0a0b0", command=self.toggle_auto_cast_lure,
+            progress_color="#27ae60"
+        )
+        self.auto_cast_lure_switch.pack(side="right", padx=12, pady=10)
+        if config.AUTO_CAST_LURE:
+            self.auto_cast_lure_switch.select()
+
+        # Row 3: Manual action toggles
+        row3 = ctk.CTkFrame(frame, fg_color="#16213e", corner_radius=8)
+        row3.pack(fill="x", padx=10, pady=5)
+
+        self.auto_hook_switch = ctk.CTkSwitch(
+            row3, text="AUTO HOOK", font=ctk.CTkFont(size=9, weight="bold"),
+            text_color="#a0a0b0", command=self.toggle_auto_hook,
+            progress_color="#27ae60"
+        )
+        self.auto_hook_switch.pack(side="left", padx=12, pady=10)
+        if getattr(config, "AUTO_HOOK", True):
+            self.auto_hook_switch.select()
+
+        self.auto_take_fish_switch = ctk.CTkSwitch(
+            row3, text="AUTO TAKE FISH", font=ctk.CTkFont(size=9, weight="bold"),
+            text_color="#a0a0b0", command=self.toggle_auto_take_fish,
+            progress_color="#27ae60"
+        )
+        self.auto_take_fish_switch.pack(side="right", padx=12, pady=10)
+        if getattr(config, "AUTO_TAKE_FISH", True):
+            self.auto_take_fish_switch.select()
 
         # Big Buttons
         points = [("TAKE FISH", "TAKE_FISH_POINT"), ("FISH POINT", "FISH_POINT")]
@@ -259,6 +292,8 @@ class GRIZZLYX_GUI(ctk.CTk):
         else: self.stop_bot()
 
     def start_bot(self):
+        if self.bot_thread is not None and self.bot_thread.is_alive():
+            return
         self.bot_running = True
         self.stop_event.clear()
         self.status_label.configure(text="STATUS: ACTIVE", text_color="#27ae60")
@@ -268,6 +303,15 @@ class GRIZZLYX_GUI(ctk.CTk):
         inst = main.FishingBot(self.stop_event, self.update_catch_count, self.update_pipeline)
         self.bot_thread = threading.Thread(target=inst.run, daemon=True)
         self.bot_thread.start()
+        self.after(100, self._check_bot_thread, self.bot_thread)
+
+    def _check_bot_thread(self, thread):
+        if thread is not self.bot_thread or not self.bot_running:
+            return
+        if thread.is_alive():
+            self.after(100, self._check_bot_thread, thread)
+        else:
+            self.stop_bot()
 
     def stop_bot(self):
         self.bot_running = False
@@ -279,6 +323,9 @@ class GRIZZLYX_GUI(ctk.CTk):
         self.log_message("🛑 Bot stopped.")
 
     def log_message(self, msg):
+        if threading.current_thread() is not threading.main_thread():
+            self.after(0, lambda m=msg: self.log_message(m))
+            return
         ts = datetime.now().strftime("%H:%M:%S")
         try:
             self.textbox.configure(state="normal")
@@ -288,9 +335,15 @@ class GRIZZLYX_GUI(ctk.CTk):
         except Exception: pass
 
     def update_catch_count(self, count):
+        if threading.current_thread() is not threading.main_thread():
+            self.after(0, lambda c=count: self.update_catch_count(c))
+            return
         self.catch_label.configure(text=f"🐟  Caught: {count}")
 
     def update_pipeline(self, stage, msg):
+        if threading.current_thread() is not threading.main_thread():
+            self.after(0, lambda s=stage, m=msg: self.update_pipeline(s, m))
+            return
         self.visual_status.configure(text=msg)
 
     def update_strike_key(self, key):
@@ -314,6 +367,23 @@ class GRIZZLYX_GUI(ctk.CTk):
         enabled = self.auto_reel_switch.get() == 1
         config.update_config("AUTO_REEL", enabled)
         self.log_message(f"🎣 Auto Reel (Minigame): {'ON' if enabled else 'OFF'}")
+
+    def toggle_auto_cast_lure(self):
+        enabled = self.auto_cast_lure_switch.get() == 1
+        config.update_config("AUTO_CAST_LURE", enabled)
+        self.log_message(
+            f"🎣 Auto Fish Point: {'ON' if enabled else 'OFF (manual cast, waiting for bite)'}"
+        )
+
+    def toggle_auto_hook(self):
+        enabled = self.auto_hook_switch.get() == 1
+        config.update_config("AUTO_HOOK", enabled)
+        self.log_message(f"🎣 Auto Hook: {'ON' if enabled else 'OFF (Manual Hook)'}")
+
+    def toggle_auto_take_fish(self):
+        enabled = self.auto_take_fish_switch.get() == 1
+        config.update_config("AUTO_TAKE_FISH", enabled)
+        self.log_message(f"🐟 Auto Take Fish: {'ON' if enabled else 'OFF (Manual Take Fish)'}")
 
     def run_setup_wizard(self):
         def wt():
@@ -344,6 +414,9 @@ class GRIZZLYX_GUI(ctk.CTk):
         except Exception as e: self.log_message(f"❌ Point Picker error: {e}")
 
     def _refresh_coord_label(self, name):
+        if threading.current_thread() is not threading.main_thread():
+            self.after(0, lambda n=name: self._refresh_coord_label(n))
+            return
         import importlib
         importlib.reload(config)
         val = config.__dict__.get(name, {})
@@ -365,7 +438,7 @@ class GRIZZLYX_GUI(ctk.CTk):
     def _register_hotkeys(self):
         try:
             import keyboard
-            keyboard.add_hotkey(config.HOTKEY_TOGGLE, self.toggle_bot)
+            keyboard.add_hotkey(config.HOTKEY_TOGGLE, lambda: self.after(0, self.toggle_bot))
             # keyboard.add_hotkey("F4", self.toggle_overlay) # Disabled to prevent screen lock
         except Exception: pass
 

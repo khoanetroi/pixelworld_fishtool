@@ -89,9 +89,9 @@ class ROIOverlay:
 
         # Friendly name mapping
         friendly_names = {
-            "MINIGAME_AREA": "MINIGAME AREA\n(Cover the fishing bar + FISH ON! text)",
-            "STRIKE_AREA": "STRIKE AREA\n(Cover your character + lure area)",
-            "PULL_AREA": "PULL AREA\n(Cover the pull bar on the right side)",
+            "MINIGAME_AREA": "MINIGAME AREA\n(Cover the long blue fishing bar + FISH ON!)",
+            "STRIKE_AREA": "STRIKE AREA\n(Cover the 'STRIKE!' text above your character)",
+            "PULL_AREA": "PULL AREA\n(Cover the green NET icon next to pull bar)",
         }
         self.label_text = friendly_names.get(self.target_roi, self.target_roi)
 
@@ -283,14 +283,14 @@ class ROIOverlay:
             
         if fl and not fish_box: # Only draw edges if box isn't visible (Legacy support)
             lx_l = fl - self.v_left
-            self.canvas.create_line(lx_l, y1, lx_l, y2, fill="#e74c3c", width=1, dash=(2, 2), tags="hud")
+            self.canvas.create_line(lx_l, y1_line, lx_l, y2_line, fill="#e74c3c", width=1, dash=(2, 2), tags="hud")
         if fr and not fish_box:
             lx_r = fr - self.v_left
-            self.canvas.create_line(lx_r, y1, lx_r, y2, fill="#e74c3c", width=1, dash=(2, 2), tags="hud")
+            self.canvas.create_line(lx_r, y1_line, lx_r, y2_line, fill="#e74c3c", width=1, dash=(2, 2), tags="hud")
             
         if abs_bar:
             lx = abs_bar - self.v_left
-            self.canvas.create_line(lx, y1, lx, y2, fill="#2ecc71", width=3, tags="hud") # Green for Bar
+            self.canvas.create_line(lx, y1_line, lx, y2_line, fill="#2ecc71", width=3, tags="hud") # Green for Bar
 
         # Diagnostic dots
         roi_name, points = diagnostics.get_points()

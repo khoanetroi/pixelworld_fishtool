@@ -15,7 +15,7 @@ import config
 pydirectinput.PAUSE = 0
 
 # Track currently held keys for safe release
-_held_keys: set[str] = set()
+_held_keys = set()
 
 # ──────────────────────────────────────────────
 #  Low-Level Helpers
@@ -125,9 +125,11 @@ def hook_fish() -> None:
     else:
         press_key(config.HOOK_KEY)
 
-def strike_fish() -> None:
+def strike_fish(delay=None) -> None:
     """Strike action - Triggered instantly when thresholds are met."""
-    min_d, max_d = config.STRIKE_REACT_DELAY
+    if delay is None:
+        delay = getattr(config, 'STRIKE_TEXT_REACT_DELAY', (0.0, 0.0))
+    min_d, max_d = delay
     if min_d > 0 or max_d > 0:
         random_sleep(min_d, max_d)
     
@@ -135,7 +137,7 @@ def strike_fish() -> None:
         pydirectinput.click(button="left")
     else:
         keyboard.press(config.STRIKE_KEY)
-        time.sleep(random.uniform(0.1, 0.2)) # Brief solid hold
+        time.sleep(random.uniform(0.05, 0.09)) # Crisp solid hold
         keyboard.release(config.STRIKE_KEY)
 
 def click_take_fish(x: int, y: int) -> None:

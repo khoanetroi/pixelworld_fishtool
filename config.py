@@ -29,33 +29,37 @@ GAME_WINDOW_TITLE = "Pixel Worlds"
 # ──────────────────────────────────────────────
 
 # BOX 1: MINIGAME AREA
-# Covers the fishing minigame horizontal bar AND the "FISH ON!" text above it.
-# Should be drawn to cover the entire top minigame UI.
-MINIGAME_AREA = {'left': -1489, 'top': 331, 'width': 666, 'height': 61}
+# Covers the long blue fishing minigame bar (and optionally "FISH ON!" text above it).
+# Vision automatically locks onto the blue horizontal bar inside this box.
+MINIGAME_AREA = {'left': -1441, 'top': 237, 'width': 629, 'height': 47}
 
 # BOX 2: STRIKE AREA
 # Covers the player character area where:
-#   - "STRIKE!" text appears (when pull bar is full)
-#   - Lure icons are visible in the water (click to start fishing)
-# Should cover from above character down to the water/lure area.
-STRIKE_AREA = {'left': -1217, 'top': 480, 'width': 119, 'height': 55}
+#   - "STRIKE!" text appears when a fish bites (WAITING state)
+#   - Lure icons are visible in the water (fallback if FISH_POINT is 0,0)
+STRIKE_AREA = {'left': -1167, 'top': 375, 'width': 80, 'height': 52}
 
 # BOX 3: PULL AREA
-# Covers the pull progress bar (orange dots) on the RIGHT side of the minigame.
-# When this bar fills up, "STRIKE!" text appears in the STRIKE AREA.
-PULL_AREA = {'left': -973, 'top': 401, 'width': 31, 'height': 57}
+# Covers the green "NET" icon (net màu xanh) next to the right end of the pull progress bar.
+# When the pull bar gets near full and the green net appears, bot presses STRIKE_KEY immediately.
+PULL_AREA = {'left': -904, 'top': 304, 'width': 35, 'height': 37}
 
 # --- Manual Points (Click-to-set) ---
 # If these are not (0,0), the bot will use these exact spots instead of scanning.
-FISH_POINT = {'x': -1058, 'y': 722}
-TAKE_FISH_POINT = {'x': -1151, 'y': 867}
+FISH_POINT = {'x': -1224, 'y': 608}
+TAKE_FISH_POINT = {'x': -1090, 'y': 704}
 
 # --- PERFORMANCE & CONTROL (PRO LEVEL) ---
 AUTO_REEL = True
-LAG_COMPENSATION_MS = 180.0 # Bù trễ cao hơn để bám đầu
-LEAD_PIXELS = 30            # Đẩy mục tiêu xa hơn về phía trước đầu cá
-VELOCITY_THRESHOLD = 5.0    # Ngưỡng cá chạy nhanh
-SMALL_MOVE_THRESHOLD = 1.0  # Ngưỡng cá nhúc nhích cực nhỏ
+AUTO_CAST_LURE = False
+AUTO_HOOK = True
+AUTO_TAKE_FISH = False
+LAG_COMPENSATION_MS = 24.0    # Bù trễ dựa theo vận tốc thực của cá (ms)
+MAX_LEAD_PIXELS = 8           # Giới hạn độ đẩy đón đầu tối đa (px)
+BAR_BRAKE_LOOKAHEAD_MS = 16.0 # Phanh sớm theo vận tốc ô xanh để tránh đi lố (ms)
+REEL_DEADZONE = 2.0           # Vùng chết quanh tâm cá (px)
+REEL_START_THRESHOLD = 3.5    # Ngưỡng bắt đầu di chuyển / đảo chiều (px)
+SWITCH_GUARD_MS = 8.0         # Chỉ chờ xác nhận khi tâm lệch ít (ms)
 # ----------------------------------------
 
 # --- Internal ROI (Take Fish button, auto-detected) ---
@@ -78,15 +82,17 @@ LURE_ROI = STRIKE_AREA         # Lure detection scans STRIKE AREA
 # ──────────────────────────────────────────────
 
 # --- Bite Detection (green "FISH ON!" text) ---
-BITE_COLOR_LOWER = np.array([30, 60, 60])
-BITE_COLOR_UPPER = np.array([95, 255, 255])
+BITE_COLOR_LOWER = np.array([45, 90, 95])
+BITE_COLOR_UPPER = np.array([85, 255, 255])
 
-# --- Player Bar / Cursor (green diamond shape) ---
-BAR_COLOR_LOWER = np.array([30, 60, 60])
-BAR_COLOR_UPPER = np.array([95, 255, 255])
-# --- Fish Silhouette (Dark shadows/silhouettes) ---
-FISH_COLOR_LOWER = np.array([0, 0, 0])      # Catch everything dark
-FISH_COLOR_UPPER = np.array([179, 255, 150]) # Tăng lên 150 để bắt cá màu xanh đậm/xám
+# --- Player Bar / Cursor (green bracket shape + green fish inside) ---
+BAR_COLOR_LOWER = np.array([42, 85, 90])
+BAR_COLOR_UPPER = np.array([86, 255, 255])
+
+# --- Fish Silhouette (Dark shadows/silhouettes when untouched) ---
+FISH_COLOR_LOWER = np.array([98, 80, 0])      # Dark navy/blue silhouette inside blue bar
+FISH_COLOR_UPPER = np.array([122, 255, 142])
+FISH_DARK_MAX_V = 142                         # Max brightness cap for dark fish
 
 # --- Fish Blink (Red color when fish is "running" / attacking) ---
 # Red wraps around 0 and 180, so we use two ranges
@@ -95,10 +101,9 @@ FISH_RED_UPPER_1 = np.array([10, 255, 255])
 FISH_RED_LOWER_2 = np.array([160, 100, 100])
 FISH_RED_UPPER_2 = np.array([180, 255, 255])
 
-# --- Strike Text (green/yellow-green "STRIKE!" word) ---
-STRIKE_COLOR_LOWER = np.array([20, 40, 100])
-STRIKE_COLOR_UPPER = np.array([95, 255, 255])
-STRIKE_THRESHOLD = 300  # Minimum number of pixels to count as a match
+# --- Strike Text (neon green "STRIKE!" word above character) ---
+STRIKE_COLOR_LOWER = np.array([54, 140, 115])
+STRIKE_COLOR_UPPER = np.array([86, 255, 255])
 
 # --- Lure Icon (silver/grey metallic fishing hook) ---
 LURE_COLOR_LOWER = np.array([0, 0, 150])
@@ -108,19 +113,18 @@ LURE_COLOR_UPPER = np.array([180, 50, 255])
 TAKE_FISH_COLOR_LOWER = np.array([20, 80, 100])
 TAKE_FISH_COLOR_UPPER = np.array([55, 255, 255])
 
-# --- Pull Bar Progress (Chấm xanh/vàng ở cuối thanh tiến trình) ---
-PULL_COLOR_LOWER = np.array([30, 100, 150])
+# --- Pull Bar / Green Net Icon (net màu xanh khi thanh tiến trình gần đầy) ---
+PULL_COLOR_LOWER = np.array([42, 100, 115])
 PULL_COLOR_UPPER = np.array([85, 255, 255])
-PULL_THRESHOLD = 30  # Chấm xanh/vàng ở cuối thanh tiến trình
 
 # ──────────────────────────────────────────────
 #  KEYBINDINGS
 # ──────────────────────────────────────────────
 CAST_KEY = None          # None = left mouse click for casting
-HOOK_KEY = "space"
+HOOK_KEY = "e"
 REEL_LEFT_KEY = "a"      # Move bar left in minigame
 REEL_RIGHT_KEY = "d"     # Move bar right in minigame
-STRIKE_KEY = "space"
+STRIKE_KEY = "e"
 CLOSE_LOOT_KEY = "escape"
 
 # ──────────────────────────────────────────────
@@ -141,31 +145,35 @@ CAST_TO_WAIT_DELAY = (1.5, 2.5)
 BITE_SCAN_INTERVAL = (0.05, 0.10)
 BITE_TIMEOUT = 300.0          # Wait up to 5 minutes for a fish
 MINIGAME_POLL_INTERVAL = (0.02, 0.04)
-LOOT_WAIT_DURATION = (1.5, 2.5)
+LOOT_WAIT_DURATION = (2.0, 3.0)
 LOOT_TO_IDLE_DELAY = (0.5, 1.2)
 LURE_SCAN_INTERVAL = (0.3, 0.6)
 LURE_TIMEOUT = 15.0
 TAKE_FISH_SCAN_INTERVAL = (0.2, 0.4)
+MANUAL_TAKE_FISH_SCAN_INTERVAL = (0.05, 0.1)
 TAKE_FISH_TIMEOUT = 10.0
 STARTUP_DELAY = 3
+# Choose one delay per action, in seconds.
+HOOK_REACTION_SECONDS = (1.0, 2.0)
+PULL_REACTION_SECONDS = (0.0, 0.1)
 
 # ──────────────────────────────────────────────
 #  MINIGAME LOGIC
 # ──────────────────────────────────────────────
-TRACKING_TOLERANCE = 6   # Ép khoảng cách nhận diện xuống thật nhỏ
-BITE_THRESHOLD = 80      # Chữ "FISH ON!" cần rõ nét hơn mới đớp
-MINIGAME_DETECT_THRESHOLD = 80
-MIN_CONTOUR_AREA = 100  # Chấp nhận các khối vừa phải
-STRIKE_THRESHOLD = 160   # Yêu cầu diện tích chữ STRIKE lớn hơn (đã có MORPH_OPEN lọc rác)
-STRIKE_REACT_DELAY = (0, 0)  # INSTANT TRIGGER (no delay)
-PULL_THRESHOLD = 60      # Thanh tension cần gần đầy mới giật nhầm
+TRACKING_TOLERANCE = 6
+BITE_THRESHOLD = 80
+MINIGAME_DETECT_THRESHOLD = 120
+MIN_CONTOUR_AREA = 100
+STRIKE_THRESHOLD = 200                # Số pixel xanh neon tối thiểu cho chữ "STRIKE!"
+STRIKE_TEXT_REACT_DELAY = (0.0, 0.0)
+PULL_THRESHOLD = 100                  # Số pixel xanh tối thiểu cho icon "net màu xanh"
 LURE_THRESHOLD = 60
 LURE_MIN_CONTOUR_AREA = 40
 TAKE_FISH_THRESHOLD = 150
 
 # --- Persistent Tracking ---
 TRACKING_PERSISTENCE_MS = 250.0  # ms - Giữ trạng thái nếu mất dấu cá tạm thời
-LOST_TRACK_MAX_FRAMES = 8       # Số frame tối đa giữ vị trí cũ
+LOST_TRACK_MAX_FRAMES = 8        # Số frame tối đa giữ vị trí cũ
 # ──────────────────────────────────────────────
 
 # ──────────────────────────────────────────────
@@ -204,6 +212,8 @@ def _save_to_file(name, value):
             elif isinstance(value, (list, np.ndarray)):
                 v_list = list(value)
                 line = f"{name} = np.array({v_list})\n"
+            elif isinstance(value, str):
+                line = f'{name} = "{value}"\n'
             else:
                 line = f"{name} = {value}\n"
         new_lines.append(line)

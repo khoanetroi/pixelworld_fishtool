@@ -47,7 +47,7 @@ def send_tracking(fish_x, bar_x, fish_l=0, fish_r=0, fish_box=None, fish_dir=0):
 def get_tracking():
     """Read tracking coordinates and bounding box for the radar overlay."""
     if not os.path.exists(TRACKING_FILE):
-        return None, None, 0, 0, None
+        return None, None, 0, 0, None, 0
     try:
         with open(TRACKING_FILE, "r") as f:
             line = f.readline().strip()
@@ -66,10 +66,10 @@ def get_tracking():
                 
                 fdir = int(parts[8]) if len(parts) > 8 else 0
                 
-                return (fx if fx > 0 else None, 
-                        bx if bx > 0 else None,
-                        fl if fl > 0 else 0,
-                        fr if fr > 0 else 0,
+                return (fx if fx != 0 else None,
+                        bx if bx != 0 else None,
+                        fl if fl != 0 else 0,
+                        fr if fr != 0 else 0,
                         box, fdir)
     except:
         pass
